@@ -39,6 +39,7 @@ jobs:
       - name: Release with the package, its checksum and the changes of this version
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           PRE: ${{ inputs.pre == true }}
         run: |
           v=${GITHUB_REF_NAME#v}
@@ -81,5 +82,5 @@ jobs:
         run: |
           title="The release of $GITHUB_REF_NAME failed"
           body=$(printf 'Run release.yml again on this tag when the fault is gone.\n\nLog: %s' "$RUN")
-          number=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
+          number=$(gh issue list --state open --author app/github-actions --search "$title in:title" --json number -q '.[0].number')
           if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

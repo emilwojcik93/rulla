@@ -22,6 +22,7 @@ jobs:
       - id: look
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if ! tag=$(gh api repos/emilwojcik93/nordjar/releases/latest -q .tag_name 2> error.txt); then
             grep -q "HTTP 404" error.txt && exit 0          # no release yet: nothing to do
@@ -53,6 +54,7 @@ jobs:
           persist-credentials: false
       - env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           SOURCE: ${{ needs.look.outputs.tag }}
         run: |
           version=$(sed -nE 's/^VersionName *= *([0-9]+\.[0-9]+\.[0-9]+)( .*)?$/\1/p' nordjar/films.conf)
@@ -74,7 +76,7 @@ jobs:
             git push origin HEAD:main
             title="A new NordJar has no new Rulla version"
             body="NordJar $SOURCE has VersionName $version in films.conf, and that version is released already. nordjar.version names $SOURCE now; nothing was released."
-            number=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
+            number=$(gh issue list --state open --author app/github-actions --search "$title in:title" --json number -q '.[0].number')
             if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
           fi
   failed:
@@ -95,5 +97,5 @@ jobs:
           title="A new release of NordJar does not build"
           steps=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" -q '.jobs[] | select(.conclusion == "failure") | .name as $j | .steps[] | select(.conclusion == "failure") | "- " + $j + ": " + .name')
           body=$(printf 'NordJar %s failed here:\n\n%s\n\nLog: %s' "$SOURCE" "$steps" "$RUN")
-          number=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
+          number=$(gh issue list --state open --author app/github-actions --search "$title in:title" --json number -q '.[0].number')
           if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
