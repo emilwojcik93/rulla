@@ -1,0 +1,108 @@
+# Builds Rulla from nordjar at the tag in nordjar.version (or the input), runs its tests and makes the package.
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      source:
+        description: "tag of nordjar; empty = nordjar.version"
+        type: string
+        default: ""
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    env:
+      QT_SELECT: qt5                                     # for qtchooser: qmltestrunner and qmllint of Qt 5
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag of the source
+        id: source
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          tag=${SOURCE:-$(cat nordjar.version)}
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a tag vN.N.N"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: emilwojcik93/nordjar
+          ref: ${{ steps.source.outputs.tag }}
+          path: nordjar
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ihu-tools
+            ~/.cache/zig
+          key: tools-${{ runner.os }}-${{ hashFiles('nordjar/requirements.txt') }}
+      - name: Qt 5 test tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends qtchooser qtdeclarative5-dev-tools qml-module-qttest qml-module-qtquick2 qml-module-qtquick-window2
+      - name: Tools
+        run: nordjar/ci/tools.sh >> "$GITHUB_ENV"
+      - name: Tests
+        env:
+          JOBS: 4
+          FILMS: 1
+        run: |
+          "$PYTHON" tests/index_test.py
+          "$PYTHON" tests/publish_test.py
+          cd nordjar
+          "$PYTHON" build.py package --fake            # the story two_apps needs the other app
+          "$PYTHON" build.py --films package --fake
+          "$PYTHON" tests/run.py
+  package:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The tag of the source
+        id: source
+        env:
+          SOURCE: ${{ inputs.source }}
+        run: |
+          tag=${SOURCE:-$(cat nordjar.version)}
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a tag vN.N.N"; exit 1; }
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: emilwojcik93/nordjar
+          ref: ${{ steps.source.outputs.tag }}
+          path: nordjar
+          persist-credentials: false
+      - name: The tag is the version
+        if: github.ref_type == 'tag'
+        run: grep -qE "^VersionName *= *${GITHUB_REF_NAME#v}( |;|$)" nordjar/films.conf
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ihu-tools
+            ~/.cache/zig
+          key: tools-${{ runner.os }}-${{ hashFiles('nordjar/requirements.txt') }}
+      - name: Tools
+        run: nordjar/ci/tools.sh >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          "$PYTHON" nordjar/build.py --films car
+          mkdir package
+          cp nordjar/build-films/car/*.vbf nordjar/build-films/car/*-symbols.zip package/
+          cp nordjar/app.conf package/1.conf
+          cp nordjar/films.conf package/2.conf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: package
+          if-no-files-found: error
+          retention-days: 14

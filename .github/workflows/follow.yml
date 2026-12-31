@@ -1,0 +1,99 @@
+# Each day: a new release of nordjar? Then build and test it. Good: pin it, and release a new version of Rulla as a pre-release.
+# Not good: one issue. Text from outside (the tag name) is checked against vN.N.N and passed by environment variables.
+name: follow
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: follow
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.look.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! tag=$(gh api repos/emilwojcik93/nordjar/releases/latest -q .tag_name 2> error.txt); then
+            grep -q "HTTP 404" error.txt && exit 0          # no release yet: nothing to do
+            cat error.txt; exit 1
+          fi
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a tag vN.N.N"; exit 1; }
+          if [ "$tag" != "$(cat nordjar.version)" ]; then echo "tag=$tag" >> "$GITHUB_OUTPUT"; fi
+  build:
+    needs: look
+    if: needs.look.outputs.tag != ''
+    uses: ./.github/workflows/build.yml
+    with:
+      source: ${{ needs.look.outputs.tag }}
+  take:
+    needs: [look, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: emilwojcik93/nordjar
+          ref: ${{ needs.look.outputs.tag }}
+          path: nordjar
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ needs.look.outputs.tag }}
+        run: |
+          version=$(sed -nE 's/^VersionName *= *([0-9]+\.[0-9]+\.[0-9]+)( .*)?$/\1/p' nordjar/films.conf)
+          test -n "$version"
+          echo "$SOURCE" > nordjar.version
+          new=""
+          if ! git ls-remote --exit-code origin "refs/tags/v$version" > /dev/null; then
+            new=1
+            awk -v v="$version" -v s="$SOURCE" '/^## / && !done {print "## " v "\n\n- Automatic build for NordJar " s ". Not tested in a car.\n"; done = 1} 1' CHANGELOG.md > CHANGELOG.new
+            mv CHANGELOG.new CHANGELOG.md
+          fi
+          git add nordjar.version CHANGELOG.md
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "build from NordJar $SOURCE"
+          if [ -n "$new" ]; then
+            git tag "v$version"
+            git push --atomic origin HEAD:main "v$version"
+            gh workflow run release.yml --ref "v$version" -f pre=true
+          else
+            git push origin HEAD:main
+            title="A new NordJar has no new Rulla version"
+            body="NordJar $SOURCE has VersionName $version in films.conf, and that version is released already. nordjar.version names $SOURCE now; nothing was released."
+            number=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
+            if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          fi
+  failed:
+    needs: [look, build, take]
+    if: failure() && needs.look.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE: ${{ needs.look.outputs.tag }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="A new release of NordJar does not build"
+          steps=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" -q '.jobs[] | select(.conclusion == "failure") | .name as $j | .steps[] | select(.conclusion == "failure") | "- " + $j + ": " + .name')
+          body=$(printf 'NordJar %s failed here:\n\n%s\n\nLog: %s' "$SOURCE" "$steps" "$RUN")
+          number=$(gh issue list --state open --search "$title in:title" --json number -q '.[0].number')
+          if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
