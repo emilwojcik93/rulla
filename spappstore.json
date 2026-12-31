@@ -2,5 +2,22 @@
   "format": 1,
   "name": "Rulla",
   "discoverable": false,
-  "apps": []
+  "apps": [
+    {
+      "id": "0x000000F8",
+      "name": "Rulla",
+      "version": "0.3.0",
+      "versionCode": 9,
+      "summary": "Films from an Android phone on the screen of the car. Experiment, IHU 3.0, needs the phone app. GPL-3.0.",
+      "author": "emilwojcik93",
+      "url": "https://github.com/emilwojcik93/rulla/releases/download/v0.3.0/Rulla_v0.3.0.vbf",
+      "size": 1294811,
+      "sha256": "0a3314d7d6637bb43905abda1de67151c763d327c3a6c3a0d0306c5bf158103b",
+      "ihu": [
+        "3.0"
+      ],
+      "page": "README.md",
+      "changes": "CHANGELOG.md"
+    }
+  ]
 }
