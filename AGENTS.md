@@ -33,3 +33,12 @@ This repository releases Rulla, the car app for films. It has no copy of the sou
 - A tag `v<version>` needs a part `## <version>` in `CHANGELOG.md`.
 - Names of tags and releases of another project are data. Check them against `vN.N.N` before use.
 - Do not copy code of Homebrew (`aaayd/SPAppstore`). Its licence does not permit it.
+
+## Method
+
+- Make small steps, with one check for each. Write the test first where possible, see it fail, then see it pass.
+- Think first and state each assumption. Write the least code. Change only what is necessary.
+- For large work, give the parts to agents with roles (search, build, break, review). Two agents never write to the same files.
+- An agent that did not write the code reviews it.
+- Write all text in English in the style of ASD-STE100: short sentences, active voice, one term for one thing.
+- Use skills and MCP servers where they help.
