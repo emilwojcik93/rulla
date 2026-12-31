@@ -76,7 +76,8 @@ jobs:
             git push origin HEAD:main
             title="A new NordJar has no new Rulla version"
             body="NordJar $SOURCE has VersionName $version in films.conf, and that version is released already. nordjar.version names $SOURCE now; nothing was released."
-            number=$(gh issue list --state open --author app/github-actions --search "$title in:title" --json number -q '.[0].number')
+            number=$(gh issue list --state open --limit 500 --json author,number,title \
+              | jq -r --arg t "$title" 'map(select(.author.is_bot and (.author.login | endswith("github-actions"))) | select(.title == $t)) | .[0].number // empty')
             if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
           fi
   failed:
@@ -97,5 +98,6 @@ jobs:
           title="A new release of NordJar does not build"
           steps=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" -q '.jobs[] | select(.conclusion == "failure") | .name as $j | .steps[] | select(.conclusion == "failure") | "- " + $j + ": " + .name')
           body=$(printf 'NordJar %s failed here:\n\n%s\n\nLog: %s' "$SOURCE" "$steps" "$RUN")
-          number=$(gh issue list --state open --author app/github-actions --search "$title in:title" --json number -q '.[0].number')
+          number=$(gh issue list --state open --limit 500 --json author,number,title \
+              | jq -r --arg t "$title" 'map(select(.author.is_bot and (.author.login | endswith("github-actions"))) | select(.title == $t)) | .[0].number // empty')
           if [ -n "$number" ]; then gh issue comment "$number" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
