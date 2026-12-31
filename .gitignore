@@ -2,3 +2,4 @@ nordjar/
 package/
 __pycache__/
 *.vbf
+openspec/
