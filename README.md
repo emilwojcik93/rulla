@@ -39,7 +39,7 @@ Without a network in the car: download `Rulla_v<version>.vbf` from a [release](h
 5. Choose a film on the phone.
 
 > [!CAUTION]
-> Some cars do not report their speed. Rulla then asks **Is the car parked?** The answer **Yes** counts until you close the app. The picture does **not** go away when the car drives. Close the app before you drive.
+> Some cars do not report their speed. Rulla then asks **Is the car parked?** The answer **Yes** counts until the car closes the app. The picture does **not** go away when the car drives. Before you drive, leave Rulla with the home button. To make Rulla ask again, open another app, then open Rulla again. Homebrew and Android Auto+ do not count.
 
 A tap on the screen shows the controls. A second tap, or 5 s without a touch, hides them.
 
