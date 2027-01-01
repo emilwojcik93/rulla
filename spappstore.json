@@ -6,18 +6,30 @@
     {
       "id": "0x000000F8",
       "name": "Rulla",
-      "version": "0.3.0",
-      "versionCode": 9,
+      "version": "0.3.1",
+      "versionCode": 10,
       "summary": "Films from an Android phone on the screen of the car. Experiment, IHU 3.0, needs the phone app. GPL-3.0.",
       "author": "emilwojcik93",
-      "url": "https://github.com/emilwojcik93/rulla/releases/download/v0.3.0/Rulla_v0.3.0.vbf",
-      "size": 1294811,
-      "sha256": "0a3314d7d6637bb43905abda1de67151c763d327c3a6c3a0d0306c5bf158103b",
+      "url": "https://github.com/emilwojcik93/rulla/releases/download/v0.3.1/Rulla_v0.3.1.vbf",
+      "size": 1294123,
+      "sha256": "6a3663f4d67490e049da45377f669ab1b4e6dc2f2b4b947d602a5412f93f507c",
       "ihu": [
         "3.0"
       ],
       "page": "README.md",
-      "changes": "CHANGELOG.md"
+      "changes": "CHANGELOG.md",
+      "versions": [
+        {
+          "version": "0.3.0",
+          "versionCode": 9,
+          "url": "https://github.com/emilwojcik93/rulla/releases/download/v0.3.0/Rulla_v0.3.0.vbf",
+          "size": 1294811,
+          "sha256": "0a3314d7d6637bb43905abda1de67151c763d327c3a6c3a0d0306c5bf158103b",
+          "ihu": [
+            "3.0"
+          ]
+        }
+      ]
     }
   ]
 }
